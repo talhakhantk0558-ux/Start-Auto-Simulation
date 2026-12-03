@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trading Simulator UI (Demo Only)</title>
+  <style>
+    :root {
+      --bg-main: #111622;
+      --bg-card: #1a2234;
+      --bg-card-hover: #222c42;
+      --border: #2a354d;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-blue: #3b82f6;
+      --accent-green: #16a34a;
+      --accent-red: #dc2626;
+      --accent-amber: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #0d121c;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .demo-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .demo-tag {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--accent-amber);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    .reset-btn {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Main Content Area */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      padding-bottom: 80px;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    h2 {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      margin-right: 6px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    /* Platform / Chart Screen */
+    .chart-box {
+      background: #0b0f17;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    canvas {
+      width: 100%;
+      height: 200px;
+      display: block;
+    }
+
+    .trade-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .input-group input, .input-group select {
+      width: 100%;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .action-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn-buy, .btn-sell, .btn-primary, .btn-stop {
+      border: none;
+      padding: 14px;
+      border-radius: 10px;
+      color: white;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-buy, .btn-primary { background: var(--accent-green); }
+    .btn-sell, .btn-stop { background: var(--accent-red); }
+
+    /* Signals Market */
+    .signal-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .signal-item.selected {
+      border-color: var(--accent-blue);
+      background: #1e293b;
+    }
+
+    .badge-active {
+      color: #22c55e;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 12px 6px;
+      border-radius: 10px;
+    }
+
+    .stat-card span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .stat-card strong {
+      font-size: 16px;
+      margin-top: 4px;
+      display: block;
+    }
+
+    /* History List */
+    .history-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .history-row:last-child { border-bottom: none; }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      background: #0d121c;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    .nav-icon {
+      font-size: 18px;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--accent-blue);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Demo Bar -->
+  <div class="topbar">
+    <div class="demo-badge">
+      <span class="demo-tag">SIMULATOR</span>
+      <span id="balanceDisplay">$10,000.00</span>
+    </div>
+    <button class="reset-btn" onclick="resetDemo()">Reset Demo</button>
+  </div>
+
+  <div id="toast" class="toast">Notification</div>
+
+  <!-- Screens -->
+  <div class="content">
+
+    <!-- 1. PLATFORM SCREEN -->
+    <div id="screen-platform" class="screen active">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div>
+          <strong id="currentPair">USD/PKR (OTC)</strong>
+          <span style="color:#22c55e; font-size:12px; margin-left:6px;">80% Payout</span>
+        </div>
+        <div style="font-size:13px; color:#38bdf8;" id="livePrice">282.150</div>
+      </div>
+
+      <div class="chart-box">
+        <canvas id="priceChart"></canvas>
+      </div>
+
+      <div class="trade-controls">
+        <div class="input-group">
+          <label>Duration (Seconds)</label>
+          <select id="manualDuration">
+            <option value="5">5 Sec (Fast Test)</option>
+            <option value="15">15 Sec</option>
+            <option value="30">30 Sec</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Investment ($)</label>
+          <input type="number" id="manualAmount" value="50" min="1" />
+        </div>
+      </div>
+
+      <div class="action-btns">
+        <button class="btn-buy" onclick="placeTrade('BUY', 'Manual')">Buy ↑</button>
+        <button class="btn-sell" onclick="placeTrade('SELL', 'Manual')">Sell ↓</button>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:6px;">Active Demo Trades (<span id="openCount">0</span>)</div>
+        <div id="openTradesList" style="font-size:13px; color:var(--text-muted);">No active trades</div>
+      </div>
+    </div>
+
+    <!-- 2. SIGNALS SCREEN -->
+    <div id="screen-signals" class="screen">
+      <h2>Trading Signals</h2>
+      <p class="subtitle"><span class="status-dot"></span>Simulator engine connected</p>
+
+      <div class="card" style="background:#172554; border-color:#1d4ed8;">
+        <div style="font-size:12px; color:#93c5fd;">Selected Signal Package</div>
+        <strong id="selectedPackageText" style="font-size:16px;">Crypto Scalping</strong>
+      </div>
+
+      <div style="font-size:13px; color:var(--text-muted); margin:12px 0 8px;">Choose a signal product</div>
+
+      <div class="card signal-item selected" onclick="selectPackage('Crypto Scalping', this)">
+        <div>
+          <strong>Crypto Scalping</strong>
+          <div class="badge-active">Active • 5s-15s Simulated</div>
+        </div>
+        <span>✓</span>
+      </div>
+
+      <div class="card signal-item" onclick="selectPackage('Forex Scalping', this)">
+        <div>
+          <strong>Forex Scalping</strong>
+          <div class="badge-active">Active • Trend Following</div>
+        </div>
+        <span>›</span>
+      </div>
+
+      <div class="card signal-item" onclick="selectPackage('Super Trend', this)">
+        <div>
+          <strong>Super Trend</strong>
+          <div class="badge-active">Active • Momentum</div>
+        </div>
+        <span>›</span>
+      </div>
+    </div>
+
+    <!-- 3. ROBOT SCREEN -->
+    <div id="screen-robot" class="screen">
+      <h2>Trading Robot</h2>
+      <p class="subtitle"><span class="status-dot"></span>Demo simulation mode active</p>
+
+      <div class="card">
+        <div style="font-size:12px; color:var(--text-muted);">Connected Account</div>
+        <strong>Demo Practice Account ($10k)</strong>
+      </div>
+
+      <div class="card">
+        <div style="font-size:13px; font-weight:600; margin-bottom:10px;">1. Robot Setup</div>
+        <div class="input-group" style="margin-bottom:10px;">
+          <label>Signal Strategy</label>
+          <input type="text" id="robotStrategyDisplay" value="Crypto Scalping" readonly />
+        </div>
+        <div class="input-group" style="margin-bottom:10px;">
+          <label>Trade Amount ($)</label>
+          <input type="number" id="robotAmount" value="25" min="1" />
+        </div>
+        <div class="input-group">
+          <label>Max. Open Trades</label>
+          <input type="number" id="robotMaxTrades" value="1" min="1" max="5" />
+        </div>
+      </div>
+
+      <div id="robotStatusMsg" style="font-size:12px; color:var(--accent-amber); margin-bottom:10px;">
+        Robot is currently stopped.
+      </div>
+
+      <button id="robotToggleBtn" class="btn-primary" onclick="toggleRobot()">▶ Start Auto Simulation</button>
+    </div>
+
+    <!-- 4. HISTORY SCREEN -->
+    <div id="screen-history" class="screen">
+      <h2>Trading History</h2>
+      <p class="subtitle">Simulated demo performance</p>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Net Result</span>
+          <strong id="netResult">$0.00</strong>
+        </div>
+        <div class="stat-card">
+          <span>Trades</span>
+          <strong id="totalTradesCount">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Win Rate</span>
+          <strong id="winRateDisplay">0%</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+          <strong>Recent Trades</strong>
+          <span style="color:#38bdf8; font-size:12px; cursor:pointer;" onclick="clearHistory()">Clear</span>
+        </div>
+        <div id="historyContainer">
+          <div style="font-size:13px; color:var(--text-muted); text-align:center; padding:16px 0;">
+            No simulated trades yet.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. MORE SCREEN -->
+    <div id="screen-more" class="screen">
+      <h2>More & Settings</h2>
+      <p class="subtitle">Personal coding practice app</p>
+
+      <div class="card">
+        <strong>Practice Mode Only</strong>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+          Yeh app sirf UI design aur trading mechanics seekhne ke liye banayi gayi hai. Ismein koi real money ya external broker API connect nahi hai.
+        </p>
+      </div>
+
+      <div class="card" onclick="resetDemo()" style="cursor:pointer;">
+        <strong>Reset Virtual Balance ($10,000)</strong>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:2px;">Demo balance aur history dobara shuru karen</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('platform', this)">
+      <span class="nav-icon">📈</span>
+      <span>Platform</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('signals', this)">
+      <span class="nav-icon">📡</span>
+      <span>Signals</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('robot', this)">
+      <span class="nav-icon">🤖</span>
+      <span>Robot</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('history', this)">
+      <span class="nav-icon">🕒</span>
+      <span>History</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('more', this)">
+      <span class="nav-icon">⚙️</span>
+      <span>More</span>
+    </button>
+  </nav>
+
+  <script>
+    // App State
+    let balance = parseFloat(localStorage.getItem('sim_balance')) || 10000;
+    let history = JSON.parse(localStorage.getItem('sim_history') || '[]');
+    let openTrades = [];
+    let selectedPackage = 'Crypto Scalping';
+    let robotRunning = false;
+    let robotInterval = null;
+
+    // Simulated Price Data
+    let prices = [282.120, 282.135, 282.128, 282.142, 282.150, 282.145, 282.160, 282.155, 282.170, 282.165, 282.180, 282.175];
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function switchTab(screenName, btn) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('screen-' + screenName).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function selectPackage(pkgName, el) {
+      selectedPackage = pkgName;
+      document.querySelectorAll('.signal-item').forEach(i => {
+        i.classList.remove('selected');
+        i.querySelector('span').textContent = '›';
+      });
+      el.classList.add('selected');
+      el.querySelector('span').textContent = '✓';
+      document.getElementById('selectedPackageText').textContent = pkgName;
+      document.getElementById('robotStrategyDisplay').value = pkgName;
+      showToast('Selected: ' + pkgName);
+    }
+
+    function updateUI() {
+      document.getElementById('balanceDisplay').textContent = '$' + balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      localStorage.setItem('sim_balance', balance);
+      localStorage.setItem('sim_history', JSON.stringify(history));
+
+      // Open trades UI
+      const openList = document.getElementById('openTradesList');
+      document.getElementById('openCount').textContent = openTrades.length;
+      if (openTrades.length === 0) {
+        openList.innerHTML = 'No active trades';
+      } else {
+        openList.innerHTML = openTrades.map(t =>
+          `<div style="display:flex; justify-content:space-between; padding:4px 0; color:#f1f5f9;">
+            <span>${t.direction} $${t.amount} (${t.source})</span>
+            <span style="color:#38bdf8;">${t.remaining}s left</span>
+          </div>`
+        ).join('');
+      }
+
+      // History UI
+      const histContainer = document.getElementById('historyContainer');
+      let net = 0, wins = 0;
+      if (history.length === 0) {
+        histContainer.innerHTML = '<div style="font-size:13px; color:var(--text-muted); text-align:center; padding:16px 0;">No simulated trades yet.</div>';
+      } else {
+        histContainer.innerHTML = history.map(h => {
+          net += h.pnl;
+          if (h.pnl > 0) wins++;
+          const color = h.pnl > 0 ? '#22c55e' : '#ef4444';
+          const sign = h.pnl > 0 ? '+' : '';
+          return `<div class="history-row">
+            <div>
+              <strong>USD/PKR (${h.direction})</strong>
+              <div style="font-size:11px; color:var(--text-muted);">${h.source} • $${h.amount}</div>
+            </div>
+            <strong style="color:${color};">${sign}$${h.pnl.toFixed(2)}</strong>
+          </div>`;
+        }).join('');
+      }
+
+      document.getElementById('netResult').textContent = (net >= 0 ? '+$' : '-$') + Math.abs(net).toFixed(2);
+      document.getElementById('netResult').style.color = net >= 0 ? '#22c55e' : '#ef4444';
+      document.getElementById('totalTradesCount').textContent = history.length;
+      const winRate = history.length ? Math.round((wins / history.length) * 100) : 0;
+      document.getElementById('winRateDisplay').textContent = winRate + '%';
+    }
+
+    function placeTrade(direction, source = 'Manual', customAmount = null, customDuration = null) {
+      const amount = customAmount || parseFloat(document.getElementById('manualAmount').value) || 10;
+      const duration = customDuration || parseInt(document.getElementById('manualDuration').value) || 5;
+
+      if (amount <= 0 || amount > balance) {
+        showToast('Invalid or insufficient demo balance');
+        return;
+      }
+
+      balance -= amount;
+      const entryPrice = prices[prices.length - 1];
+      openTrades.push({
+        id: Date.now() + Math.random(),
+        direction,
+        amount,
+        entryPrice,
+        remaining: duration,
+        source
+      });
+
+      showToast(`${source}: ${direction} $${amount} opened`);
+      updateUI();
+    }
+
+    function toggleRobot() {
+      const btn = document.getElementById('robotToggleBtn');
+      const status = document.getElementById('robotStatusMsg');
+
+      if (!robotRunning) {
+        robotRunning = true;
+        btn.textContent = '⏹ Stop Auto Simulation';
+        btn.className = 'btn-stop';
+        status.textContent = `Robot active using ${selectedPackage}...`;
+        status.style.color = '#22c55e';
+        showToast('Demo Robot Started');
+
+        robotInterval = setInterval(() => {
+          const maxTrades = parseInt(document.getElementById('robotMaxTrades').value) || 1;
+          const amount = parseFloat(document.getElementById('robotAmount').value) || 25;
+
+          if (openTrades.length < maxTrades) {
+            // Simple simulated signal logic based on last 2 price ticks
+            const last = prices[prices.length - 1];
+            const prev = prices[prices.length - 2];
+            const signalDir = last >= prev ? 'BUY' : 'SELL';
+            placeTrade(signalDir, 'Robot (' + selectedPackage + ')', amount, 6);
+          }
+        }, 3000);
+      } else {
+        robotRunning = false;
+        clearInterval(robotInterval);
+        btn.textContent = '▶ Start Auto Simulation';
+        btn.className = 'btn-primary';
+        status.textContent = 'Robot stopped.';
+        status.style.color = 'var(--accent-amber)';
+        showToast('Demo Robot Stopped');
+      }
+    }
+
+    function resetDemo() {
+      if (robotRunning) toggleRobot();
+      balance = 10000;
+      history = [];
+      openTrades = [];
+      updateUI();
+      showToast('Demo account reset to $10,000');
+    }
+
+    function clearHistory() {
+      history = [];
+      updateUI();
+    }
+
+    // Chart Drawing & Live Tick Simulation
+    function drawChart() {
+      const canvas = document.getElementById('priceChart');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth;
+      canvas.height = 200;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const min = Math.min(...prices) - 0.01;
+      const max = Math.max(...prices) + 0.01;
+      const stepX = canvas.width / (pr
